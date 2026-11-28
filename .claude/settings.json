@@ -7,7 +7,13 @@
             "Bash(mise run api:*)",
             "Bash(git status*)",
             "Bash(git diff*)",
-            "Bash(git log*)"
+            "Bash(git log*)",
+            "Bash(gh pr view*)",
+            "Bash(gh pr list*)",
+            "Bash(gh pr diff*)",
+            "Bash(gh pr checks*)",
+            "Bash(gh run list*)",
+            "Bash(gh run view*)"
         ],
         "deny": [
             "Read(./.env)",
@@ -15,7 +21,32 @@
             "Read(./secrets/**)",
             "Read(./backend/data/**)",
             "Bash(docker *)",
-            "Bash(git push *)",
+            "Bash(git push --force*)",
+            "Bash(git push * --force*)",
+            "Bash(git push -f*)",
+            "Bash(git push * -f*)",
+            "Bash(git push *+*)",
+            "Bash(git push *--mirror*)",
+            "Bash(git push *--all*)",
+            "Bash(git push *--del*)",
+            "Bash(git push -d*)",
+            "Bash(git push * -d*)",
+            "Bash(git push *--prune*)",
+            "Bash(git push * :*)",
+            "Bash(git push *--no-verify*)",
+            "Bash(git push * main)",
+            "Bash(git push * main *)",
+            "Bash(git push * main:*)",
+            "Bash(git push *:main*)",
+            "Bash(git push *refs/heads/main*)",
+            "Bash(git push http*)",
+            "Bash(git push * http*)",
+            "Bash(git push *git@*)",
+            "Bash(gh auth *)",
+            "Bash(gh api *)",
+            "Bash(gh repo delete*)",
+            "Bash(gh secret *)",
+            "Bash(gh pr merge*)",
             "Bash(git commit *--no-verify*)",
             "Bash(git reset --hard*)",
             "Bash(git clean *)",
@@ -33,7 +64,9 @@
             "Edit(./frontend/tsconfig.json)",
             "Edit(./frontend/package.json)",
             "Edit(./frontend/pnpm-workspace.yaml)",
-            "Edit(./backend/pyproject.toml)"
+            "Edit(./backend/pyproject.toml)",
+            "Bash(git push *)",
+            "Bash(gh pr create*)"
         ]
     },
     "hooks": {
@@ -75,6 +108,7 @@
         "enabled": true,
         "failIfUnavailable": true,
         "allowUnsandboxedCommands": false,
+        "excludedCommands": ["git push *", "gh pr *", "gh run *"],
         "autoAllowBashIfSandboxed": false,
         "filesystem": {
             "denyRead": [

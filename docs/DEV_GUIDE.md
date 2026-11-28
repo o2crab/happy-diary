@@ -43,7 +43,10 @@ TypeScript、JSON、CSS は Biome、Python は Ruff で検査と整形を行う�
 - 管理対象外のファイルは `.gitignore` を正とする。
 - `main` はブランチ保護し、PR と CI 成功を必須にする。
 - PR は `.github/pull_request_template.md` のチェックリストを埋める。
-- PR の作成と CI の確認には GitHub CLI(`gh`、mise で導入)を使う。認証(`gh auth login`)は人が自分のターミナルで行う。Claude の sandbox の中では、macOS のキーチェーンを使う証明書の検証とトークンの読み出しが止められ、`gh` は動かない。Claude はコマンドを示し、人が自分のターミナルで実行する。
+- PR の作成と CI の確認には GitHub CLI(`gh`、mise で導入)を使う。認証(`gh auth login`)は人が自分のターミナルで行う。
+- Claude の sandbox からはキーチェーンの認証情報を読めない。そのため `git push`、`gh pr`、`gh run` だけを sandbox の外で実行する設定にしている(`.claude/settings.json` の `sandbox.excludedCommands`)。ほかの `gh` のサブコマンドは sandbox の中で動き、認証できずに失敗する。
+- Claude が `git push` と `gh pr create` を実行するときは毎回人が承認する。強制 push、削除、`main` への push、URL を直接指定した push、`gh pr merge` などは deny にしている。ただし、引数の書き方をすべて塞ぐことはできない。`main` を守る最後の防壁は GitHub のブランチ保護で、管理者も回避できない設定にしておく。
+- deny の都合で、`+` を含むブランチ名では push できない。ブランチ名に `+` を使わない。
 
 ## Claude を安全に使うために
 
@@ -53,7 +56,8 @@ TypeScript、JSON、CSS は Biome、Python は Ruff で検査と整形を行う�
 - 編集時は Auto mode に設定し、分類器による安全性の判定を実施させる。
 - 承認を求められた場合は、必ず内容を確認してから承認判断を下す。
 - `mise.toml`、`lefthook.yml`、`.claude/hooks/`、CI 定義は sandbox の外で実行されることがあるため、特に差分を確認する。
-- `git push`、`mise install`、`lefthook install`、`gh auth login` は人が自分のターミナルで実行する。
+- `mise install`、`lefthook install`、`gh auth login` は人が自分のターミナルで実行する。
+- `git push` は sandbox の外で実行されるため、lefthook の pre-push フック(`mise run check` と `mise run test`)も sandbox の外で動く。push の承認は、まだ push していないコミットのコード(テストを含む)を sandbox の外で実行することと同じである。承認する前に `git diff origin/main...HEAD` で差分を確認する。`.git/config` と `.git/hooks/` は sandbox から書き換えられない。
 - 日記は機微な個人情報のため、開発 DB にはダミーデータのみを使い、本番データをローカルへ持ち込まない。Claude は `backend/data/` を読めない設定にしている。
 
 Claude Code のフック(`.claude/hooks/`):
