@@ -3,10 +3,12 @@
 # 自動修正できない問題が残った場合は、終了コード 2 で内容を Claude に伝えます(編集自体は取り消されません)。
 set -u
 
-root="$(realpath "${CLAUDE_PROJECT_DIR:?}")"
 file="$(python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("tool_input", {}).get("file_path", ""))')" || exit 0
 [ -n "$file" ] && [ -f "$file" ] || exit 0
 file="$(realpath "$file")"
+# worktree の中のファイルは、その worktree の設定とスクリプトで整形します。
+# 確かめられない worktree の中なら整形しません。
+root="$(python3 -I "${CLAUDE_PROJECT_DIR:?}/.claude/hooks/worktree.py" "$file")" || exit 0
 cd "$root" || exit 0
 
 output="$(MISE_QUIET=1 mise exec -- bash scripts/fix-files.sh "$file" 2>&1)" && exit 0

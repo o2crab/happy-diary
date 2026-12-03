@@ -12,6 +12,11 @@ import stat
 import subprocess
 import sys
 
+# -I では自分のディレクトリが import の対象にならないため、明示して足します。
+# このディレクトリは sandbox から書き換えられません。
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import worktree
+
 BRANCH = re.compile(r"(feat|fix|chore|docs)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 # PR 番号かブランチ名。URL を許すと別のリポジトリを指定できます。
 TARGET = re.compile(rf"[0-9]+|main|{BRANCH.pattern}")
@@ -177,8 +182,13 @@ def check(command, cwd, root):
     if words[0] in SEARCH or (words[0] == "git" and words[1:2] and words[1] in LOCAL_GIT):
         return None
     # 別の場所にあるリポジトリの設定やフックを、sandbox の外で使わせません。
-    if os.path.realpath(cwd) != os.path.realpath(root):
-        return "git push と gh はプロジェクトの直下で実行してください。"
+    # worktree(.claude/worktrees/<名前>)は、元のリポジトリの .git を使うと確かめてから許します。
+    found, reason = worktree.root(cwd, root)
+    if reason:
+        return reason
+    if os.path.realpath(cwd) != found:
+        return "git push と gh はプロジェクトか worktree の直下で実行してください。"
+    root = found
     if words[0] == "git":
         return check_push(words, root)
     return check_gh(words, root)

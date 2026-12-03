@@ -20,6 +20,10 @@
             "Read(./.env.*)",
             "Read(./secrets/**)",
             "Read(./backend/data/**)",
+            "Read(./.claude/worktrees/*/.env)",
+            "Read(./.claude/worktrees/*/.env.*)",
+            "Read(./.claude/worktrees/*/secrets/**)",
+            "Read(./.claude/worktrees/*/backend/data/**)",
             "Bash(docker *)",
             "Bash(git push --force*)",
             "Bash(git push * --force*)",
@@ -65,6 +69,17 @@
             "Edit(./frontend/package.json)",
             "Edit(./frontend/pnpm-workspace.yaml)",
             "Edit(./backend/pyproject.toml)",
+            "Edit(./.claude/worktrees/*/mise.toml)",
+            "Edit(./.claude/worktrees/*/lefthook.yml)",
+            "Edit(./.claude/worktrees/*/.claude/**)",
+            "Edit(./.claude/worktrees/*/.github/workflows/**)",
+            "Edit(./.claude/worktrees/*/scripts/**)",
+            "Edit(./.claude/worktrees/*/ruff.toml)",
+            "Edit(./.claude/worktrees/*/frontend/biome.json)",
+            "Edit(./.claude/worktrees/*/frontend/tsconfig.json)",
+            "Edit(./.claude/worktrees/*/frontend/package.json)",
+            "Edit(./.claude/worktrees/*/frontend/pnpm-workspace.yaml)",
+            "Edit(./.claude/worktrees/*/backend/pyproject.toml)",
             "Bash(git push *)",
             "Bash(gh pr create*)"
         ]
@@ -144,7 +159,8 @@
             "allowedDomains": [
                 "registry.npmjs.org",
                 "pypi.org",
-                "files.pythonhosted.org"
+                "files.pythonhosted.org",
+                "github.com"
             ]
         }
     }

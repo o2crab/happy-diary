@@ -9,6 +9,10 @@ file="$(python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("tool_in
 # 新規ファイルでも判定できるよう、存在しないパスも正規化します。
 file="$(python3 -I -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$file")" || exit 0
 rel="${file#"$root"/}"
+# worktree(.claude/worktrees/<名前>)の中のファイルは、その worktree からのパスで判定します。
+case "$rel" in
+  .claude/worktrees/*/*) rel="${rel#.claude/worktrees/*/}" ;;
+esac
 
 reason=""
 case "$rel" in
