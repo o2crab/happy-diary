@@ -47,6 +47,7 @@ TypeScript、JSON、CSS は Biome、Python は Ruff で検査と整形を行う�
 - Claude の sandbox からはキーチェーンの認証情報を読めない。そのため push、PR の作成、PR と CI の参照だけを sandbox の外で実行する設定にしている(対象は `.claude/settings.json` の `sandbox.excludedCommands`)。
 - Claude が `git push` と `gh pr create` を実行するときは毎回人が承認する。
 - Claude が使える `git push` と `gh` の形は、フック `guard_remote.py` が許可したものに限る。push は `git push -u origin <branch>`、PR の作成は `--head <branch>` を指定した `gh pr create` を使う。どれもプロジェクトの直下で単独で実行し、パイプやリダイレクトを付けない。フックは語で広めに判定するため、`gh`、または `git` と `push` の語を含むほかのコマンドも、連結すると止まる。許可を増やすときはテスト(`backend/tests/test_guard_remote.py`)も更新する。
+- `git push` の deny ルール(`.claude/settings.json`)はフックと重複するが、多層防御として残している。
 - フックは文字列の検査であり、あらゆる書き方を防げる保証はない。承認するときは、コマンドが上の形そのものかを確かめる。
 - `main` を守る最後の防壁は GitHub のブランチ保護で、管理者も回避できない設定にしておく。
 
@@ -59,7 +60,7 @@ TypeScript、JSON、CSS は Biome、Python は Ruff で検査と整形を行う�
 - 承認を求められた場合は、必ず内容を確認してから承認判断を下す。
 - `mise.toml`、`lefthook.yml`、`.claude/hooks/`、`scripts/`、テストコード、CI 定義は sandbox の外で実行されることがあるため、特に差分を確認する。
 - `mise install`、`lefthook install`、`gh auth login` は人が自分のターミナルで実行する。
-- `git push` は sandbox の外で実行されるため、lefthook の pre-push フック(`mise run check` と `mise run test`)も sandbox の外で動く。push の承認は、作業ツリーのコード(テストを含む)を sandbox の外で実行することと同じである。未コミットや未追跡のファイルがある push はフックが止めるので、承認する前に `git diff origin/main...HEAD` で差分を確認する。`.gitignore` の対象(`backend/.venv`、`frontend/node_modules`、`.cache` など)の中身はこの差分に出ず、フックも調べない。`.git/config` と `.git/hooks/` は sandbox から書き換えられない。
+- `git push` は sandbox の外で実行されるため、lefthook の pre-push フック(`mise run check` と `mise run test`)も sandbox の外で動く。push の承認は、作業ツリーのコード(テストを含む)を sandbox の外で実行することと同じである。未コミットや未追跡のファイルがある push はフックが止めるので、承認する前に `git diff origin/main...HEAD` で差分を確認する。`.gitignore` の対象の中身はこの差分に出ず、フックも調べない。対象には依存関係(`backend/.venv`、`frontend/node_modules`)のほか、キャッシュ(`.cache`、`__pycache__`)やテストが読み込み得る場所(`data/` に一致するディレクトリなど)も含まれ、push の承認はそれらを信頼することと同じである。承認する前に、Claude のバックグラウンドのタスクが動いていないことも確かめる。`.git/config` と `.git/hooks/` は sandbox から書き換えられない。
 - 日記は機微な個人情報のため、開発 DB にはダミーデータのみを使い、本番データをローカルへ持ち込まない。Claude は `backend/data/` を読めない設定にしている。
 
 Claude Code のフック(`.claude/hooks/`):

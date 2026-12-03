@@ -46,7 +46,7 @@ def mentions_remote(command):
 
     書き方を解析して見落とさないよう、広めに拾います。
     """
-    text = re.sub(r"\\\n|[\\'\"$]", "", command)
+    text = re.sub(r"\\\n|[\\'\"$`(){},]", "", command)
 
     def has(word):
         return re.search(rf"(?<![\w.-]){word}(?![\w.-])", text) is not None
