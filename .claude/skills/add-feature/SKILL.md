@@ -52,4 +52,4 @@ description: Happiness Spiral に機能(DB モデル、API、画面)を追加す
 - `mise run check`、`mise run test`、`mise run e2e` を通す。
 - 文書(DEV_GUIDE、DESIGN_SYSTEM、README)の更新が必要か確認する。
 - `reviewer` エージェントで差分を確認し、指摘を直す。
-- コミットメッセージは `feat:` などの接頭辞を付ける。`git push` はユーザーの承認を得てから実行する。
+- コミットメッセージは `feat:` などの接頭辞を付け、`-m '...'` で書く(`push` や `gh` の語を含むヒアドキュメントはフックが止める)。`git push` はユーザーの承認を得てから実行する。
