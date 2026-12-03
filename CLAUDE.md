@@ -2,7 +2,8 @@
 - Claudeが出力テキストのうちユーザーが読む回答や質問、途中経過報告などは、日本語で出力してください。
 - 開発の構成、コマンド、運用ルールは `docs/DEV_GUIDE.md` に従ってください。
 - ドキュメントを追加、移動、削除したら、`README.md` のドキュメント一覧も更新してください。
-- `docker`、`git push`、`mise install`、`lefthook install` は実行せず、必要な場合はユーザーに依頼してください。
+- `docker`、`mise install`、`lefthook install` は実行せず、必要な場合はユーザーに依頼してください。
+- `git push` と `gh pr create` は、ユーザーの承認を得てから実行してください。強制 push、削除、`main` への push はしないでください。push は `git push -u origin <branch>` の形で行ってください。
 
 # 完了の定義
 次をすべて満たしてから、作業の完了を報告してください。
