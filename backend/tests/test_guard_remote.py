@@ -138,6 +138,52 @@ def test_blocks_outside_project_root(repo: Path, command: str) -> None:
     assert run_hook(command, repo, cwd=repo / "sub") == 2
 
 
+BODY_FILE = ".cache/pr-body.md"
+CREATE_WITH_FILE = f"gh pr create --head chore/example --title t --body-file {BODY_FILE}"
+
+
+@pytest.fixture
+def body_file(repo: Path) -> Path:
+    path = repo / BODY_FILE
+    path.parent.mkdir()
+    path.write_text("## 概要\n\n- 本文\n")
+    return path
+
+
+def test_allows_create_with_body_file(repo: Path, body_file: Path) -> None:
+    assert run_hook(CREATE_WITH_FILE, repo) == 0
+    assert run_hook(CREATE_WITH_FILE.replace("--body-file ", "--body-file="), repo) == 0
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["./.cache/pr-body.md", ".cache/other.md", ".env", "/etc/hosts", "", "--draft"],
+)
+def test_blocks_other_body_file(repo: Path, body_file: Path, path: str) -> None:
+    assert run_hook(CREATE_WITH_FILE.replace(BODY_FILE, path), repo) == 2
+
+
+def test_blocks_missing_body_file(repo: Path) -> None:
+    assert run_hook(CREATE_WITH_FILE, repo) == 2
+
+
+def test_blocks_symlinked_body_file(repo: Path) -> None:
+    (repo / ".cache").mkdir()
+    (repo / BODY_FILE).symlink_to(repo / "tracked.txt")
+    assert run_hook(CREATE_WITH_FILE, repo) == 2
+
+
+def test_blocks_hard_linked_body_file(repo: Path) -> None:
+    (repo / ".cache").mkdir()
+    (repo / BODY_FILE).hardlink_to(repo / "tracked.txt")
+    assert run_hook(CREATE_WITH_FILE, repo) == 2
+
+
+def test_blocks_large_body_file(repo: Path, body_file: Path) -> None:
+    body_file.write_text("a" * (64 * 1024 + 1))
+    assert run_hook(CREATE_WITH_FILE, repo) == 2
+
+
 def test_blocks_when_hook_fails(tmp_path: Path) -> None:
     # git リポジトリではないため、作業ツリーの確認が失敗します。
     assert run_hook(PUSH, tmp_path) == 2

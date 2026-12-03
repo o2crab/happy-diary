@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shlex
+import stat
 import subprocess
 import sys
 
@@ -15,10 +16,13 @@ BRANCH = re.compile(r"(feat|fix|chore|docs)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 # PR 番号かブランチ名。URL を許すと別のリポジトリを指定できます。
 TARGET = re.compile(rf"[0-9]+|main|{BRANCH.pattern}")
 
-# (値を取るフラグ, 値を取らないフラグ)。ファイルを読み書きするフラグ、
+# (値を取るフラグ, 値を取らないフラグ)。ファイルを読み書きするフラグ(BODY_FILE を除く)、
 # --repo、--web、--jq(環境変数を読める)は入れません。
 GH_FLAGS = {
-    ("pr", "create"): ({"--head", "--base", "--title", "--body"}, {"--draft"}),
+    ("pr", "create"): (
+        {"--head", "--base", "--title", "--body", "--body-file"},
+        {"--draft"},
+    ),
     ("pr", "view"): ({"--json"}, {"--comments"}),
     ("pr", "list"): (
         {"--json", "--state", "--limit", "--head", "--base", "--author"},
@@ -35,6 +39,11 @@ GH_FLAGS = {
         {"--log", "--log-failed", "--exit-status", "--verbose"},
     ),
 }
+
+# 複数行の本文を 1 行のコマンドで渡すための、唯一読めるファイルです。
+# 改行を含むコマンドは sandbox の外で実行されないため、本文はここに書きます。
+BODY_FILE = ".cache/pr-body.md"
+BODY_MAX_BYTES = 64 * 1024
 
 # それらしい語があっても通すコマンド。どれも sandbox の中で動きます。
 LOCAL_GIT = {"add", "commit", "diff", "grep", "log", "show", "status"}
@@ -111,7 +120,23 @@ def check_push(words, root):
     return check_tree(root)
 
 
-def check_gh(words):
+def check_body_file(path, root):
+    """本文のファイルが、別のファイルを指していないかを調べます。"""
+    if path != BODY_FILE:
+        return f"--body-file には {BODY_FILE} だけを指定できます。"
+    try:
+        info = os.lstat(os.path.join(root, path))
+    except FileNotFoundError:
+        return f"{BODY_FILE} がありません。"
+    # シンボリックリンクやハードリンクで、.env などを読ませないようにします。
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        return f"{BODY_FILE} は、リンクではない通常のファイルにしてください。"
+    if info.st_size > BODY_MAX_BYTES:
+        return f"{BODY_FILE} が大きすぎます。"
+    return None
+
+
+def check_gh(words, root):
     key = tuple(words[1:3])
     if words[0] != "gh" or key not in GH_FLAGS:
         allowed = "、".join(f"gh {group} {name}" for group, name in GH_FLAGS)
@@ -133,6 +158,8 @@ def check_gh(words):
             return "gh pr create には --head <branch> を指定してください。"
         if seen.get("--base", "main") != "main":
             return "--base は main だけを指定できます。"
+        if "--body-file" in seen:
+            return check_body_file(seen["--body-file"], root)
     return None
 
 
@@ -154,7 +181,7 @@ def check(command, cwd, root):
         return "git push と gh はプロジェクトの直下で実行してください。"
     if words[0] == "git":
         return check_push(words, root)
-    return check_gh(words)
+    return check_gh(words, root)
 
 
 def main():
