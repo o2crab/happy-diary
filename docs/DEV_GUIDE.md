@@ -102,6 +102,7 @@ Claude 向けの手順とレビュー:
 ## テスト
 
 - 単体テスト: バックエンドは pytest、フロントエンドは Vitest。`mise run test` で実行する。
+- worktree の pre-push フックでは、git が `GIT_DIR` に本物のリポジトリを入れる。テスト内の git がそれを使わないよう、`backend/tests/conftest.py` が `GIT_` で始まる環境変数を消す。
 - E2E テスト: Playwright(`frontend/e2e/`)。ビルドした画面を FastAPI から配信し、一時 DB で chromium から操作する。`mise run e2e` で実行する。重いため `mise run test` と push 前のフックには含めず、CI で実行する。
 - ブラウザは `mise run e2e:install` で `.cache/ms-playwright` に入れる。ダウンロード先が sandbox の許可ドメインにないため、人が自分のターミナルで実行する。
 
