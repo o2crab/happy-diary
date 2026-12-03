@@ -11,7 +11,7 @@ active="$(printf '%s' "$input" | python3 -I -c 'import json, sys; print(json.loa
 # worktree で作業しているときは、その worktree を検査します。
 # 確かめられない worktree の中なら検査しません。
 cwd="$(printf '%s' "$input" | python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("cwd") or "")' 2>/dev/null)"
-root="$(python3 -I "${CLAUDE_PROJECT_DIR:?}/.claude/hooks/worktree.py" "${cwd:-$CLAUDE_PROJECT_DIR}")" || exit 0
+root="$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/worktree.py" "${cwd:-${CLAUDE_PROJECT_DIR:?}}")" || exit 0
 cd "$root" || exit 0
 [ -n "$(git status --porcelain 2>/dev/null)" ] || exit 0
 
