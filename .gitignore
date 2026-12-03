@@ -39,6 +39,8 @@ playwright-report/
 
 # 個人設定・OS
 .claude/settings.local.json
+# Claude Code の EnterWorktree が作る worktree
+.claude/worktrees/
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json

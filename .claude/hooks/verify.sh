@@ -8,7 +8,13 @@ input="$(cat)"
 active="$(printf '%s' "$input" | python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("stop_hook_active", False))' 2>/dev/null)"
 [ "$active" = "True" ] && exit 0
 
-root="$(realpath "${CLAUDE_PROJECT_DIR:?}")"
+# worktree で作業しているときは、その worktree を検査します。
+# 確かめられない worktree の中なら検査せず、そのことを Claude に伝えます。
+cwd="$(printf '%s' "$input" | python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("cwd") or "")' 2>/dev/null)"
+if ! root="$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/worktree.py" "${cwd:-${CLAUDE_PROJECT_DIR:?}}" 2>&1)"; then
+  echo "worktree を確かめられないため、検査しませんでした: $root" >&2
+  exit 2
+fi
 cd "$root" || exit 0
 [ -n "$(git status --porcelain 2>/dev/null)" ] || exit 0
 

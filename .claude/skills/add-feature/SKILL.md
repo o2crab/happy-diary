@@ -8,6 +8,13 @@ description: Happiness Spiral に機能(DB モデル、API、画面)を追加す
 バックエンドから画面まで縦に通して実装する。各段階でテストを書き、最後に検査をまとめて通す。
 構成と運用は `docs/DEV_GUIDE.md`、UI の規約は `docs/DESIGN_SYSTEM.md` を正とする。
 
+## 0. 作業を始める
+
+- ブランチは切り替えず、worktree を作る(DEV_GUIDE の「Claude の worktree」)。
+- `git fetch origin main` で `origin/main` を最新にしてから、`EnterWorktree` で worktree を作る。
+- worktree の中で `git branch -m feat/<名前>` を実行し、ブランチ名を付け直す。
+- 以降のコマンドは worktree の直下で実行する。依存関係は `mise run setup` で入れる。
+
 ## 1. 仕様を決める
 
 - 何を保存し、どの画面で何をできるようにするかを箇条書きにする。曖昧な点はユーザーに確認する。
@@ -52,4 +59,5 @@ description: Happiness Spiral に機能(DB モデル、API、画面)を追加す
 - `mise run check`、`mise run test`、`mise run e2e` を通す。
 - 文書(DEV_GUIDE、DESIGN_SYSTEM、README)の更新が必要か確認する。
 - `reviewer` エージェントで差分を確認し、指摘を直す。
-- コミットメッセージは `feat:` などの接頭辞を付け、`-m '...'` で書く(`push` や `gh` の語を含むヒアドキュメントはフックが止める)。`git push` はユーザーの承認を得てから実行する。
+- コミットメッセージは `feat:` などの接頭辞を付け、`-m '...'` で書く(`push` や `gh` の語を含むヒアドキュメントはフックが止める)。`git push` はユーザーの承認を得てから、worktree の直下で実行する。
+- PR を作った後、ユーザーの了承を得てから `ExitWorktree` の `remove` で worktree を片付ける。

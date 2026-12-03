@@ -187,3 +187,66 @@ def test_blocks_large_body_file(repo: Path, body_file: Path) -> None:
 def test_blocks_when_hook_fails(tmp_path: Path) -> None:
     # git リポジトリではないため、作業ツリーの確認が失敗します。
     assert run_hook(PUSH, tmp_path) == 2
+
+
+@pytest.fixture
+def worktree(repo: Path) -> Path:
+    """EnterWorktree と同じ場所に作った worktree です。"""
+    path = repo.resolve() / ".claude" / "worktrees" / "wt"
+    git(repo, "worktree", "add", "-q", "-b", "chore/example", str(path))
+    return path
+
+
+def test_allows_push_from_worktree(repo: Path, worktree: Path) -> None:
+    assert run_hook(PUSH, repo, cwd=worktree) == 0
+    assert run_hook("gh pr view 1", repo, cwd=worktree) == 0
+
+
+def test_allows_create_with_body_file_in_worktree(repo: Path, worktree: Path) -> None:
+    (worktree / ".cache").mkdir()
+    (worktree / BODY_FILE).write_text("本文\n")
+    assert run_hook(CREATE_WITH_FILE, repo, cwd=worktree) == 0
+    # 本文のファイルは worktree のものを読みます。
+    (worktree / BODY_FILE).unlink()
+    assert run_hook(CREATE_WITH_FILE, repo, cwd=worktree) == 2
+
+
+def test_blocks_push_from_worktree_subdirectory(repo: Path, worktree: Path) -> None:
+    (worktree / "sub").mkdir()
+    assert run_hook(PUSH, repo, cwd=worktree / "sub") == 2
+
+
+def test_blocks_push_with_untracked_file_in_worktree(repo: Path, worktree: Path) -> None:
+    (worktree / "untracked.txt").write_text("")
+    assert run_hook(PUSH, repo, cwd=worktree) == 2
+
+
+def test_blocks_worktree_pointing_to_other_git_dir(
+    repo: Path, worktree: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    other = tmp_path_factory.mktemp("other")
+    git(other, "init", "-q")
+    (worktree / ".git").write_text(f"gitdir: {other / '.git'}\n")
+    assert run_hook(PUSH, repo, cwd=worktree) == 2
+
+
+def test_blocks_worktree_config(repo: Path, worktree: Path) -> None:
+    (repo / ".git" / "worktrees" / "wt" / "config.worktree").write_text("")
+    assert run_hook(PUSH, repo, cwd=worktree) == 2
+
+
+def test_blocks_unregistered_worktree(repo: Path, worktree: Path) -> None:
+    fake = worktree.parent / "fake"
+    fake.mkdir()
+    (fake / ".git").write_text((worktree / ".git").read_text())
+    assert run_hook(PUSH, repo, cwd=fake) == 2
+
+
+def test_blocks_symlink_to_outside_directory(
+    repo: Path, worktree: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / ".git").write_text((worktree / ".git").read_text())
+    link = worktree.parent / "link"
+    link.symlink_to(outside)
+    assert run_hook(PUSH, repo, cwd=link) == 2
