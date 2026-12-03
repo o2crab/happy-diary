@@ -46,8 +46,7 @@ TypeScript、JSON、CSS は Biome、Python は Ruff で検査と整形を行う�
 - PR の作成と CI の確認には GitHub CLI(`gh`、mise で導入)を使う。認証(`gh auth login`)は人が自分のターミナルで行う。
 - Claude の sandbox からはキーチェーンの認証情報を読めない。そのため push、PR の作成、PR と CI の参照だけを sandbox の外で実行する設定にしている(対象は `.claude/settings.json` の `sandbox.excludedCommands`)。
 - Claude が `git push` と `gh pr create` を実行するときは毎回人が承認する。
-- Claude が使える `git push` と `gh` の形は、フック `guard_remote.py` が許可したものに限る。push は `git push -u origin <branch>`、PR の作成は `--head <branch>` を指定した `gh pr create` を使う。改行を含むコマンドは sandbox の外で実行されないため、PR の本文は `.cache/pr-body.md` に書き、`--body-file .cache/pr-body.md` で渡す。フックが読ませるファイルはこれだけである。フックは実行前に、リンクではない通常のファイルかを確かめる。ただし、確かめてから `gh` が読むまでの間に差し替えられることは防げない。承認する前に、Claude のバックグラウンドのタスクが動いていないことを確かめる。どれもプロジェクトの直下で単独で実行し、パイプやリダイレクトを付けない。フックは語で広めに判定するため、`gh`、または `git` と `push` の語を含むほかのコマンドも、連結すると止まる。許可を増やすときはテスト(`backend/tests/test_guard_remote.py`)も更新する。
-- フックは語で判定するため、`git`、`push`、`gh` の語を含むコミットメッセージは、ヒアドキュメントや `$(...)` ではなく `-m '...'` で書く。
+- Claude が使える `git push` と `gh` の形は、フック `guard_remote.py` が許可したものに限る。push は `git push -u origin <branch>`、PR の作成は `--head <branch>` を指定した `gh pr create` を使う。改行を含むコマンドは sandbox の外で実行されないため、PR の本文は `.cache/pr-body.md` に書き、`--body-file .cache/pr-body.md` で渡す。フックが読ませるファイルはこれだけである。フックは実行前に、リンクではない通常のファイルかを確かめる。ただし、確かめてから `gh` が読むまでの間に差し替えられることは防げない。sandbox の中で切り離されたプロセスは Claude のタスク一覧に出ないこともあるため、この危険は残る。気になる場合は、人が自分のターミナルで PR を作る。どれもプロジェクトの直下で単独で実行し、パイプやリダイレクトを付けない。フックは語で広めに判定するため、`gh`、または `git` と `push` の語を含むほかのコマンドも、連結すると止まる。そのため、`push` や `gh` の語を含むコミットメッセージは、ヒアドキュメントや `$(...)` ではなく `-m '...'` で書く。許可を増やすときはテスト(`backend/tests/test_guard_remote.py`)も更新する。
 - `git push` の deny ルール(`.claude/settings.json`)はフックと重複するが、多層防御として残している。
 - `.claude/settings.json`、`.claude/hooks/`、`.claude/skills/` は sandbox から書き換えられない。これらの内容が違うブランチへの切り替えや pull は、Claude の sandbox の中では途中で失敗する。失敗したら `git status` で状態を確かめ、人が自分のターミナルで切り替える。
 - フックは文字列の検査であり、あらゆる書き方を防げる保証はない。承認するときは、コマンドが上の形そのものかを確かめる。
