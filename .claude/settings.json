@@ -69,6 +69,8 @@
             "Edit(./frontend/package.json)",
             "Edit(./frontend/pnpm-workspace.yaml)",
             "Edit(./backend/pyproject.toml)",
+            "Edit(./.git/**)",
+            "Edit(./.claude/worktrees/*/.git)",
             "Edit(./.claude/worktrees/*/mise.toml)",
             "Edit(./.claude/worktrees/*/lefthook.yml)",
             "Edit(./.claude/worktrees/*/.claude/**)",

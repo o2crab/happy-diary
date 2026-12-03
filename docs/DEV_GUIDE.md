@@ -60,20 +60,22 @@ Claude は作業ごとに Claude Code の `EnterWorktree` で worktree を作り
 - ブランチ名は `worktree-<名前>` になるので、worktree の中で `git branch -m chore/<名前>` などに付け直す。`.git/config` を更新できないというエラーが出るが、名前は変わっている。
 - worktree の中では、ハーネスが連結した git コマンドと `git -C` を拒否するため、git は 1 つずつ実行する。
 - フックは元のリポジトリ(`$CLAUDE_PROJECT_DIR`)の `.claude/hooks/` から読まれる。フックの変更は、`main` にマージし、人が元のリポジトリで `git pull` してから効く。
-- フックは、cwd や編集したファイルが worktree の中にあれば、その worktree を基準に動く(`worktree.py`)。worktree の中は sandbox から書き換えられるため、sandbox の外で使う前に次を確かめる。確かめられなければ、整形と検査はせず、push と `gh` は止める。
+- フックは、cwd や編集したファイルが worktree の中にあれば、その worktree を基準に動く(`worktree.py`)。worktree の中は sandbox から書き換えられるため、sandbox の外で使う前に次を確かめる。確かめられなければ、整形と検査はせずにその理由を Claude に伝え、push と `gh` は止める。
   - git に登録された worktree であること
   - `.git` ファイルと `commondir` が、元のリポジトリの `.git` を指すこと
   - worktree ごとの git の設定ファイルがないこと
   - 途中にシンボリックリンクがないこと
-- mise は `mise run` と `mise exec` のときに、worktree ごとに信頼を記録する。sandbox の中ではこの書き込みが失敗し、mise の設定では回避できない。そのため、`EnterWorktree` の直後にフック `trust_worktree.sh` が、作った worktree の `mise.toml` を sandbox の外で信頼する。作った直後の `mise.toml` は `main` と同じ内容である。フックが動かなかった場合は、人が自分のターミナルで `mise trust <worktree>/mise.toml` を実行する。
-- `.claude/settings.json` の権限ルールのパスは元のリポジトリが基準で、worktree の中のファイルには効かない。そのため、確認を求める編集と読めないファイルには、`./.claude/worktrees/*/` を付けたルールも並べている。worktree の `.claude/` は Bash からは書き換えられないが、編集ツールからは書き換えられるため、全体を確認の対象にしている。
+- mise は `mise run` と `mise exec` のときに、worktree ごとに信頼を記録する。sandbox の中ではこの書き込みが失敗し、mise の設定では回避できない。そのため、`EnterWorktree` の直後にフック `trust_worktree.sh` が、作った worktree の `mise.toml` を sandbox の外で信頼する。mise の信頼はパス単位で、信頼した後の書き換えは検査されない。そのため、フックは元のリポジトリの `mise.toml` と同じ内容のときだけ信頼する。内容が違う場合やフックが動かなかった場合は、人が中身を確認して、自分のターミナルで `mise trust <worktree>/mise.toml` を実行する。
+- worktree の `.git` ファイル、`.git/worktrees/<名前>/` の `commondir`、worktree ごとの git の設定ファイル(`config.worktree`)は、sandbox から書き換えられない。フックの確認は、確かめた後にこれらが差し替えられないことを前提にしている。
+- `.claude/settings.json` の権限ルールのパスは元のリポジトリが基準で、worktree の中のファイルには効かない。そのため、確認を求める編集と読めないファイルには、`./.claude/worktrees/*/` を付けたルールも並べている。worktree の `.claude/` のうち `settings.json`、`settings.local.json`、`hooks/`、`skills/`、`agents/` は Bash からは書き換えられない。しかし編集ツールからは書き換えられるため、worktree の `.claude/` 全体と、`.git` の編集を確認の対象にしている。
 - 作業を終えたら(PR を作った後)、`ExitWorktree` の `remove` で worktree とブランチを消す。マージ前のコミットがあると断られるので、push 済みかを確かめて人の了承を得てから、変更を捨てる指定で消す。sandbox の中の `git worktree remove` は、保護された `.claude/` のファイルを消せずに途中で失敗するため使わない。人が片付けるときは、自分のターミナルで `git worktree remove --force <パス>` と `git branch -D <ブランチ>` を実行する。
 
 ## Claude を安全に使うために
 
 権限と sandbox の設定は `.claude/settings.json` を正とする。
 
-- 必ずサンドボックス環境内で使用し、許可ドメインは最小限(依存関係の取得先と、fetch のための `github.com`)に設定する。sandbox の外で実行する例外は [Git 運用](#git-運用)の push と `gh` だけにする。
+- 必ずサンドボックス環境内で使用し、許可ドメインは最小限(依存関係の取得先と、fetch のための `github.com`)に設定する。sandbox の外で実行する例外は [Git 運用](#git-運用)の push と `gh` だけにする。`github.com` を許可すると、トークンを埋め込んだ URL などで、sandbox の中から GitHub へデータを送る経路にもなり得る。
+- Claude Code のフックは、承認なしに sandbox の外で動く。`format.sh` と `verify.sh` は、作業ツリー(worktree を含む)のスクリプト、mise のタスク、テスト、依存関係を実行する。そのため、Claude がテストや依存関係を書き換えると、それが承認なしに sandbox の外で動く。テストコードと依存関係の変更には確認を求めていないため、差分を確認する。
 - 編集時は Auto mode に設定し、分類器による安全性の判定を実施させる。
 - 承認を求められた場合は、必ず内容を確認してから承認判断を下す。
 - `mise.toml`、`lefthook.yml`、`.claude/hooks/`、`scripts/`、テストコード、CI 定義は sandbox の外で実行されることがあるため、特に差分を確認する。worktree の中の同じファイルも同じである。
@@ -87,7 +89,7 @@ Claude Code のフック(`.claude/hooks/`):
 - `guard_remote.py`: シェルコマンドの実行前に、`git push` と `gh` の許可していない形を止める。
 - `format.sh`: 編集後に自動修正、整形する。
 - `verify.sh`: 応答を終える前に、未コミットの変更があれば `mise run check` と `mise run test` を実行し、失敗を Claude に戻す。
-- `trust_worktree.sh`: `EnterWorktree` の直後に、作った worktree の `mise.toml` を mise に信頼させる。
+- `trust_worktree.sh`: `EnterWorktree` の直後に、作った worktree の `mise.toml` が元のリポジトリと同じ内容なら、mise に信頼させる。
 - `worktree.py`: ほかのフックが使う。パスが worktree の中にあれば、確かめたうえでその worktree を基準のディレクトリとして返す。
 
 どのフックも、worktree の中ではその worktree を基準に動く([Claude の worktree](#claude-の-worktree))。テストは `backend/tests/test_guard_remote.py` と `backend/tests/test_hooks_worktree.py` にある。

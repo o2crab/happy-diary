@@ -3,9 +3,12 @@
 フックは $CLAUDE_PROJECT_DIR(元のリポジトリ)から読まれ、sandbox の外で動きます。
 EnterWorktree は worktree を .claude/worktrees/<名前> に作ります。その中は sandbox から
 書き換えられるため、git が元のリポジトリの .git だけを使うと確かめてから基準にします。
+確かめる .git ファイル、commondir、worktree ごとの設定ファイルは sandbox から
+書き換えられないため、確かめた後に差し替えられることはありません。
+Edit と Write のツールによる書き換えは、settings.json の ask ルールで確認します。
 
 コマンドとしては、渡したパスの基準のディレクトリを出力します。
-確かめられない worktree の中なら、何も出力せずに終了コード 1 で終わります。
+確かめられない worktree の中なら、理由を stderr に出して終了コード 1 で終わります。
 """
 
 import os
@@ -16,6 +19,17 @@ import sys
 WORKTREES = os.path.join(".claude", "worktrees")
 # 見つかれば git が読む、worktree ごとの設定ファイルです。
 ADMIN_CONFIGS = ("config", "config.worktree")
+
+
+def git(project, *args, check=True):
+    """元のリポジトリで git を実行し、出力の行を返します。"""
+    return subprocess.run(  # noqa: S603 (引数はこのファイルの固定値)
+        ["git", *args],  # noqa: S607 (PATH の git)
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=check,
+    ).stdout.splitlines()
 
 
 def candidate(path, project):
@@ -60,14 +74,10 @@ def check(worktree, project):
         return "worktree の管理ディレクトリにシンボリックリンクがあります。"
     if any(os.path.lexists(os.path.join(admin, config)) for config in ADMIN_CONFIGS):
         return "worktree ごとの git の設定ファイルがあります。"
-    listed = subprocess.run(
-        ["git", "worktree", "list", "--porcelain"],  # noqa: S607 (PATH の git)
-        cwd=project,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    if f"worktree {worktree}" not in listed:
+    # この設定があると、git は worktree ごとの設定ファイルを読みます。
+    if git(project, "config", "--bool", "extensions.worktreeConfig", check=False) == ["true"]:
+        return "worktree ごとの git の設定が有効になっています。"
+    if f"worktree {worktree}" not in git(project, "worktree", "list", "--porcelain"):
         return "git に登録された worktree ではありません。"
     return None
 
@@ -86,10 +96,11 @@ def root(path, project):
 
 def main():
     try:
-        found, _ = root(sys.argv[1], os.environ["CLAUDE_PROJECT_DIR"])
-    except Exception:
-        found = None
+        found, reason = root(sys.argv[1], os.environ["CLAUDE_PROJECT_DIR"])
+    except Exception as error:
+        found, reason = None, f"確かめられません: {error!r}"
     if found is None:
+        print(reason, file=sys.stderr)
         return 1
     print(found)
     return 0
